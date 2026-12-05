@@ -146,28 +146,28 @@ async function runMigration() {
         });
         summary.categoriesCreated += 1;
 
-      await tx.skillItem.createMany({
-        data: catSpec.items.map((skill) => ({
-          categoryId: createdCat.id,
-          name: skill.name,
-          iconKey: skill.iconKey,
-          featured: skill.featured,
-          displayOrder: skill.displayOrder,
-          isVisibleInDraft: true,
-          deletedInDraft: false,
-          isPublished: true,
-          publishedAt: now,
-          publishedSnapshot: {
+        await tx.skillItem.createMany({
+          data: catSpec.items.map((skill) => ({
             categoryId: createdCat.id,
-            categoryLayerKey: createdCat.layerKey,
             name: skill.name,
             iconKey: skill.iconKey,
             featured: skill.featured,
             displayOrder: skill.displayOrder,
-          },
-        })),
-      });
-      summary.skillsCreated += catSpec.items.length;
+            isVisibleInDraft: true,
+            deletedInDraft: false,
+            isPublished: true,
+            publishedAt: now,
+            publishedSnapshot: {
+              categoryId: createdCat.id,
+              categoryLayerKey: createdCat.layerKey,
+              name: skill.name,
+              iconKey: skill.iconKey,
+              featured: skill.featured,
+              displayOrder: skill.displayOrder,
+            },
+          })),
+        });
+        summary.skillsCreated += catSpec.items.length;
       }
 
       const eduCount = await tx.education.count();
@@ -227,8 +227,8 @@ async function runMigration() {
         });
       }
     },
-    { maxWait: 15000, timeout: 60000 }
-  );
+      { maxWait: 15000, timeout: 60000 }
+    );
 
     // Source-vs-DB Parity Check
     const [migratedProfile, migratedSettings, migratedCats, migratedEdu, expCount] =
