@@ -1,0 +1,76 @@
+.resume-actions-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.resume-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(147, 197, 253, 0.34);
+  background: rgba(10, 17, 34, 0.78);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s var(--ease-out-expo);
+}
+
+.resume-action-btn:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.78);
+  background: rgba(14, 38, 76, 0.88);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.45), 0 0 18px rgba(56, 189, 248, 0.18);
+}
+
+.resume-action-btn:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.resume-action-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.resume-action-download {
+  border-color: rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.68);
+}
+
+.resume-action-error {
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(127, 29, 29, 0.3);
+  color: #fecaca;
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume-action-btn {
+    transition: none !important;
+  }
+
+  .resume-action-btn:hover:not(:disabled) {
+    transform: none !important;
+  }
+}

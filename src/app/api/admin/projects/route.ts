@@ -1,48 +1,38 @@
-
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { db } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
+import { db, withDbRetry } from "@/lib/db";
+import {
+  handleAdminSecurityError,
+  requireAdmin,
+  requireProtectedAdminMutation,
+} from "@/lib/auth";
+import { recordAuditEvent } from "@/lib/audit";
 import { isPrismaError } from "@/lib/prisma-errors";
-
-const projectSchema = z.object({
-  title: z.string().trim().min(2).max(100),
-  slug: z.string().trim().min(2).max(120)
-    .regex(/^[a-z0-9-]+$/),
-  category: z.string().trim().min(2).max(80),
-  description: z.string().trim().min(10).max(3000),
-  technologies: z.array(
-    z.string().trim().min(1).max(40)
-  ).max(15),
-  image: z.union([z.string().url(), z.literal("")]).optional(),
-  githubUrl: z.union([z.string().url(), z.literal("")]).optional(),
-  liveUrl: z.union([z.string().url(), z.literal("")]).optional(),
-  featured: z.boolean().default(false),
-  published: z.boolean().default(true),
-});
-
-function isUnauthorized(error: unknown) {
-  return error instanceof Error && error.message === "UNAUTHORIZED";
-}
+import { classifyStorageError } from "@/lib/storage";
+import { isUnauthorizedError, projectCreateSchema } from "@/lib/validators";
+import {
+  resolveVerifiedProjectGallery,
+  resolveVerifiedProjectMedia,
+} from "@/lib/media-cleanup";
 
 export async function GET() {
   try {
     await requireAdmin();
 
-    const projects = await db.project.findMany({
-      orderBy: [
-        { featured: "desc" },
-        { createdAt: "desc" },
-      ],
-    });
+    const projects = await withDbRetry(() =>
+      db.project.findMany({
+        orderBy: [
+          { displayOrder: "asc" },
+          { featured: "desc" },
+          { createdAt: "desc" },
+          { id: "asc" },
+        ],
+      })
+    );
 
     return NextResponse.json(projects);
   } catch (error) {
-    if (isUnauthorized(error)) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+    if (isUnauthorizedError(error)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     console.error("Admin projects GET error:", error);
@@ -56,10 +46,10 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    await requireAdmin();
+    const session = await requireProtectedAdminMutation(request);
 
     const body = await request.json();
-    const parsed = projectSchema.safeParse(body);
+    const parsed = projectCreateSchema.safeParse(body);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -72,29 +62,55 @@ export async function POST(request: NextRequest) {
     }
 
     const data = parsed.data;
+    const verifiedCover = await resolveVerifiedProjectMedia(data.image);
+    const verifiedGallery = data.screenshots
+      ? await resolveVerifiedProjectGallery(data.screenshots)
+      : [];
 
     const project = await db.project.create({
       data: {
-        ...data,
-        image: data.image || null,
+        title: data.title,
+        slug: data.slug,
+        category: data.category,
+        description: data.description,
+        technologies: data.technologies,
+        image: verifiedCover,
+        screenshots: verifiedGallery,
         githubUrl: data.githubUrl || null,
         liveUrl: data.liveUrl || null,
+        featured: data.featured,
+        published: data.published,
+        displayOrder: data.displayOrder,
       },
+    });
+
+    await recordAuditEvent({
+      adminId: session.adminId,
+      action: "PROJECT_CREATED",
+      resourceType: "Project",
+      resourceId: project.id,
+      summary: `Created project "${project.title}" (published=${project.published}).`,
+      metadata: { slug: project.slug, published: project.published },
+      request,
     });
 
     return NextResponse.json(project, { status: 201 });
   } catch (error) {
-    if (isUnauthorized(error)) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+    const secError = handleAdminSecurityError(error);
+    if (secError) return secError;
 
     if (isPrismaError(error, "P2002")) {
       return NextResponse.json(
         { error: "This project slug already exists." },
         { status: 409 }
+      );
+    }
+
+    const storageClassified = classifyStorageError(error);
+    if (storageClassified.code !== "STORAGE_INTERNAL_ERROR") {
+      return NextResponse.json(
+        { error: storageClassified.message, code: storageClassified.code },
+        { status: storageClassified.status }
       );
     }
 

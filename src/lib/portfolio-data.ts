@@ -1,4 +1,18 @@
 
+function getConfiguredHttpUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === "#") return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:"
+      ? parsed.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export const portfolio = {
   name: "Ankit Yadav",
   role: "Full Stack Developer",
@@ -9,6 +23,17 @@ export const portfolio = {
   introduction:
     "I build modern, scalable and intelligent digital experiences by combining frontend creativity with backend engineering.",
 };
+
+/**
+ * Single consolidated public contact & social configuration consumed by About and Footer.
+ * Optional destinations remain null until explicitly supplied by the site administrator.
+ */
+export const publicContact = {
+  githubUrl: getConfiguredHttpUrl(portfolio.github),
+  githubHandle: "@codeankdav",
+  linkedinUrl: getConfiguredHttpUrl(portfolio.linkedin),
+  email: portfolio.email.trim() || null,
+} as const;
 
 export const skills = [
   {

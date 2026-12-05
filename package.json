@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
+    "start:isolated": "tsx scripts/start-isolated.ts",
     "lint": "eslint",
     "db:seed-admin": "tsx scripts/create-admin.ts"
   },
@@ -22,7 +23,9 @@
     "lucide-react": "^1.83.0",
     "motion": "^14.14.0",
     "next": "16.4.6",
+    "otpauth": "^9.6.0",
     "postprocessing": "^6.39.6",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "resend": "^6.41.0",
@@ -33,6 +36,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
